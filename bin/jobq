@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# jobq: file-based job queue with pending, running and done states.
+set -eu
+
+JOBQ_HOME=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export JOBQ_HOME
+
+. "$JOBQ_HOME/lib/queue.sh"
+. "$JOBQ_HOME/lib/render.sh"
+
+usage() {
+  cat <<'EOF'
+usage: jobq <command> [options]
+
+commands:
+  init                  create the queue directories
+  add <name> [--tag t]  enqueue a job and print its id
+  claim [--tag t]       move the oldest matching job to running
+  done <id> [--note n]  finish a running job
+  fail <id> [--note n]  return a running job to pending
+  list [--state s]      print jobs; s is pending, running, done or all
+  stats                 print counts per state
+
+environment:
+  JOBQ_ROOT             queue directory (default: ./.jobq)
+EOF
+}
+
+command=${1:-}
+if [ $# -gt 0 ]; then
+  shift
+fi
+
+case "$command" in
+  init) jobq_init ;;
+  add) jobq_add "$@" ;;
+  claim) jobq_claim "$@" ;;
+  done) jobq_done "$@" ;;
+  fail) jobq_fail "$@" ;;
+  list) jobq_list "$@" ;;
+  stats) jobq_stats ;;
+  ''|-h|--help|help) usage ;;
+  *)
+    printf 'jobq: unknown command %s\n' "$command" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
